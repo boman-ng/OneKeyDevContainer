@@ -1,0 +1,52 @@
+services:
+  dev-env:
+    build:
+      context: .
+      args:
+        BASE_IMAGE: ${BASE_IMAGE}
+        SSH_PORT: ${SSH_PORT}
+    image: ${IMAGE_NAME}
+    container_name: ${CONTAINER_NAME}
+    network_mode: host
+    privileged: true
+    stdin_open: true
+    tty: true
+    volumes:
+      - ./entrypoint.sh:/entrypoint.sh
+      # --- VOLUMES_START ---
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /data:/data
+      - /mnt:/mnt
+      - /home/user:/home/user
+      # --- VOLUMES_END ---
+    working_dir: /home/${USERNAME}
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=all
+      - TZ=${TIMEZONE}
+      - DOCKER_API_VERSION=1.41
+      - USER=${USERNAME}
+      - PASSWORD=${PASSWORD}
+      - HOME=/home/${USERNAME}
+      - HOST_UID=${HOST_UID}
+      - HOST_GID=${HOST_GID}
+      - DOCKER_GID=${DOCKER_GID}
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    restart: always
+    ipc: host
+    security_opt:
+      - seccomp:unconfined
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      stack:
+        soft: 67108864
+        hard: 67108864
+    command: /bin/bash /entrypoint.sh
